@@ -1,47 +1,40 @@
 
-const API_URL = import.meta.env.VITE_API_URL;
+import axios from "axios";
 
-export async function apiRequest(endpoint, options = {}, token = null) {
-  let response;
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
 
-  try {
-    response = await fetch(`${API_URL}${endpoint}`, {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...(token && {
-          Authorization: `Bearer ${token}`
-        }),
-        ...options.headers
-      }
-    });
-  } catch {
-    const error = new Error(
-      "Impossible de contacter le serveur. Vérifiez votre connexion."
-    );
-    error.status = 0;
-    throw error;
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("token");
+
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+api.interceptors.response.use(
+  (response) => response.data,
+  (error) => {
+    if (!error.response) {
+      error.status = 0;
+      error.message = "Impossible de contacter le serveur. Vérifiez votre connexion.";
+    } else {
+      error.status = error.response.status;
+      error.message =
+        error.response.data?.message || "Something went wrong";
+    }
+
+    return Promise.reject(error);
   }
+);
 
-  const data = await response.json().catch(() => ({}));
-
-  if (response.status === 401) {
-    const error = new Error(data.message || "Session expired");
-    error.status = 401;
-    throw error;
-  }
-
-  if (response.status === 403) {
-    const error = new Error("Accès refusé");
-    error.status = 403;
-    throw error;
-  }
-
-  if (!response.ok) {
-    const error = new Error(data.message || "Something went wrong");
-    error.status = response.status;
-    throw error;
-  }
-
-  return data;
-}
+export default api;
