@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 
 function CoursesPage({ courses, loading, error }) {
   if (loading) {
@@ -27,7 +28,11 @@ function CoursesPage({ courses, loading, error }) {
             <h3>{course.title}</h3>
             <p>{course.category}</p>
             <p>{course.level}</p>
+            <Link to={`/learner/learn/${course._id}`}>
+              Continue Learning
+            </Link>
           </article>
+
         ))}
       </div>
     </section>

@@ -1,7 +1,8 @@
 
+import { Outlet } from "react-router-dom";
 import Button from "../common/Button";
 
-function AppShell({ user, onLogout, children }) {
+function AppShell({ user, onLogout,  }) {
   return (
     <div className="app-shell">
       <header>
@@ -16,7 +17,7 @@ function AppShell({ user, onLogout, children }) {
       </header>
 
       <main>
-        {children}
+        <Outlet/>
       </main>
     </div>
   );

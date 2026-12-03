@@ -1,13 +1,15 @@
 
-import { apiRequest } from "./api";
+import api from "./api";
 
 export function login(credentials) {
-  return apiRequest("/api/auth/login", {
-    method: "POST",
-    body: JSON.stringify(credentials)
-  });
+  return api.post("/auth/login", credentials);
 }
 
-export function getProfile(token) {
-  return apiRequest("/api/profiles/me", {}, token);
+export function getProfile(token, signal) {
+  return api.get("/profiles/me", {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    signal,
+  });
 }

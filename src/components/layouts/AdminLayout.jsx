@@ -1,28 +1,21 @@
 
-function AdminLayout({ currentView, onNavigate, children }) {
+import { Outlet , NavLink } from "react-router-dom";
+
+export default function AdminLayout() {
   return (
     <div className="admin-layout">
       <nav aria-label="Admin navigation">
-        <button
-          type="button"
-          onClick={() => onNavigate("dashboard")}
-          aria-current={currentView === "dashboard" ? "page" : undefined}
-        >
+        <NavLink to={"/admin"}>
           Dashboard
-        </button>
+        </NavLink>
 
-        <button
-          type="button"
-          onClick={() => onNavigate("courses")}
-          aria-current={currentView === "courses" ? "page" : undefined}
-        >
+        <NavLink to={"/admin/courses"}>
           Courses
-        </button>
+        </NavLink>
+
       </nav>
 
-      <main>{children}</main>
+      <main> <Outlet/> </main>
     </div>
-  );
+  )
 }
-
-export default AdminLayout;

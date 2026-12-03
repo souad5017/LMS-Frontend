@@ -1,5 +1,6 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { Route, Routes, useNavigate } from "react-router-dom";
 
 import LoginPage from "./pages/LoginPage";
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -12,11 +13,21 @@ import AdminLayout from "./components/layouts/AdminLayout";
 import LearnerLayout from "./components/layouts/LearnerLayout";
 import ProtectedView from "./components/guards/ProtectedView";
 
-import { login, getProfile } from "./services/authService";
+import HomePage from "./pages/public/HomePage";
+import CatalogPage from "./pages/public/CatalogPage";
+import CourseDetailPage from "./pages/public/CourseDetailPage";
+import NotFoundPage from "./pages/public/NotFoundPage";
+import LearningPlayer from "./pages/learner/LearningPlayer";
+
+import { useAuth } from "./context/AuthContext";
 
 import {
+  login as loginRequest,
+  getProfile
+} from "./services/authService";
+import { getMyEnrollments } from "./services/enrollmentService";
+import {
   getCourses,
-  getMyEnrollments,
   createCourse,
   updateCourse,
   publishCourse,
@@ -25,12 +36,19 @@ import {
 } from "./services/courseService";
 
 function App() {
-  const [session, setSession] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const {
+    user,
+    token,
+    login: saveSession,
+    logout,
+    loading: authLoading,
+    isAuthenticated,
+  } = useAuth();
+  const navigate = useNavigate();
+
+  const [loginLoading, setLoginLoading] = useState(false);
   const [error, setError] = useState("");
   const [forbidden, setForbidden] = useState(false);
-
-  const [currentView, setCurrentView] = useState("dashboard");
 
   const [courses, setCourses] = useState([]);
   const [myCourses, setMyCourses] = useState([]);
@@ -38,13 +56,13 @@ function App() {
   const [coursesLoading, setCoursesLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [coursesError, setCoursesError] = useState("");
+  const [myCoursesLoading, setMyCoursesLoading] = useState(false);
 
   function handleApiError(err) {
     if (err.status === 401) {
-      setSession(null);
+      logout();
       setCourses([]);
       setMyCourses([]);
-      setCurrentView("dashboard");
       setError("Session expired. Please login again.");
       setForbidden(false);
       return;
@@ -60,47 +78,45 @@ function App() {
   }
 
   async function handleLogin(credentials) {
-    setLoading(true);
+    setLoginLoading(true);
     setError("");
 
     try {
-      const loginResponse = await login(credentials);
-      const token = loginResponse.token;
+      const loginResponse = await loginRequest(credentials);
 
-      const profileResponse = await getProfile(token);
-      const user = profileResponse.data.user;
+      const accessToken = loginResponse.token;
 
-      setSession({ token, user });
-      setCurrentView("dashboard");
+      const profileResponse = await getProfile(accessToken);
+
+      const currentUser = profileResponse.data.user;
+
+      saveSession(currentUser, accessToken);
+
       setError("");
       setForbidden(false);
 
-      if (user.role === "admin") {
-        const response = await getCourses(token);
-        const list = response.data?.courses ?? response.data;
-
-        setCourses(Array.isArray(list) ? list : []);
+      if (currentUser.role === "admin") {
+        navigate("/admin");
       }
 
-      if (user.role === "learner") {
-        const response = await getMyEnrollments(token);
-        const list =
-          response.data?.enrollments ?? response.data;
+      if (currentUser.role === "learner") {
+        navigate("/learner");
+      }
 
-        setMyCourses(Array.isArray(list) ? list : []);
+      if (currentUser.role === "trainer") {
+        navigate("/trainer/courses");
       }
     } catch (err) {
       handleApiError(err);
     } finally {
-      setLoading(false);
+      setLoginLoading(false);
     }
   }
 
   function handleLogout() {
-    setSession(null);
+    logout();
     setCourses([]);
     setMyCourses([]);
-    setCurrentView("dashboard");
     setError("");
     setForbidden(false);
   }
@@ -110,10 +126,8 @@ function App() {
       setCoursesLoading(true);
       setCoursesError("");
 
-      const response = await getCourses(session.token);
-      const list = response.data?.courses ?? response.data;
-
-      setCourses(Array.isArray(list) ? list : []);
+      const response = await getCourses(token);
+      setCourses(response.data.courses);
     } catch (err) {
       handleApiError(err);
       setCoursesError(err.message);
@@ -136,48 +150,114 @@ function App() {
     }
   }
 
-  if (!session) {
-    return (
-      <LoginPage
-        onLogin={handleLogin}
-        loading={loading}
-        error={error}
-      />
-    );
+  async function loadPublicCourses() {
+    try {
+      setCoursesLoading(true);
+      setCoursesError("");
+
+      const response = await getCourses();
+
+      setCourses(response.data.courses);
+    } catch (err) {
+      setCoursesError(err.message);
+    } finally {
+      setCoursesLoading(false);
+    }
   }
 
-  const user = session.user;
-  
-  if (!["admin", "learner"].includes(user.role)) {
-  return (
-    <AppShell user={user} onLogout={handleLogout}>
-      <p role="alert">Accès refusé</p>
-    </AppShell>
-  );
-}
+  useEffect(() => {
+    loadPublicCourses();
+  }, []);
+
+  const session = isAuthenticated ? { user, token } : null;
+  useEffect(() => {
+    if (authLoading || !isAuthenticated) return;
+
+    async function loadUserData() {
+      try {
+        if (user.role === "admin") {
+          const response = await getCourses(token);
+          setCourses(response.data.courses);
+        }
+
+        if (user.role === "learner") {
+          setMyCoursesLoading(true);
+
+          try {
+            const response = await getMyEnrollments(token);
+
+            setMyCourses(
+              response.data.enrollments
+                .filter((enrollment) => enrollment.course)
+                .map((enrollment) => enrollment.course)
+            );
+          } finally {
+            setMyCoursesLoading(false);
+          }
+        }
+      } catch (err) {
+        handleApiError(err);
+      }
+    }
+
+    loadUserData();
+  }, [authLoading, isAuthenticated, user, token]);
+
+  if (authLoading) {
+    return <p>Loading...</p>;
+  }
 
   return (
-    <AppShell user={user} onLogout={handleLogout}>
-      {forbidden && (
-        <p role="alert">
-          Accès refusé
-        </p>
-      )}
+    <Routes>
+      {/* Public */}
+      <Route
+        path="/"
+        element={
+          <HomePage
+            courses={courses}
+            loading={coursesLoading}
+            error={coursesError}
+          />
+        }
+      />
 
-      {user.role === "admin" && (
-        <ProtectedView
-          session={session}
-          allowedRoles={["admin"]}
-        >
-          <AdminLayout
-            currentView={currentView}
-            onNavigate={setCurrentView}
+      <Route
+        path="/courses"
+        element={<CatalogPage courses={courses} />}
+      />
+
+      <Route path="/courses/:courseId" element={<CourseDetailPage />} />
+
+      <Route
+        path="/login"
+        element={
+          <LoginPage
+            onLogin={handleLogin}
+            loading={loginLoading}
+            error={error}
+          />
+        }
+      />
+
+      <Route path="*" element={<NotFoundPage />} />
+
+      {/* Admin */}
+      <Route
+        element={
+          <ProtectedView
+            session={session}
+            allowedRoles={["admin"]}
           >
-            {currentView === "dashboard" && (
-              <AdminDashboard />
-            )}
+            <AppShell user={user} onLogout={handleLogout} />
+          </ProtectedView>
+        }
+      >
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<AdminDashboard />} />
 
-            {currentView === "courses" && (
+          <Route
+            path="courses"
+            element={
               <CoursesPage
                 courses={courses}
                 loading={coursesLoading}
@@ -185,70 +265,74 @@ function App() {
                 saving={saving}
                 onCreateCourse={(data) =>
                   handleCourseAction(() =>
-                    createCourse(data, session.token)
+                    createCourse(data, token)
                   )
                 }
                 onUpdateCourse={(id, data) =>
                   handleCourseAction(() =>
-                    updateCourse(id, data, session.token)
+                    updateCourse(id, data, token)
                   )
                 }
                 onPublishCourse={(id) =>
                   handleCourseAction(() =>
-                    publishCourse(id, session.token)
+                    publishCourse(id, token)
                   )
                 }
                 onUnpublishCourse={(id) =>
                   handleCourseAction(() =>
-                    unpublishCourse(id, session.token)
+                    unpublishCourse(id, token)
                   )
                 }
                 onArchiveCourse={(id) =>
                   handleCourseAction(() =>
-                    archiveCourse(id, session.token)
+                    archiveCourse(id, token)
                   )
                 }
               />
-            )}
-          </AdminLayout>
-        </ProtectedView>
-      )}
+            }
+          />
+        </Route>
+      </Route>
 
-      {user.role === "learner" && (
-        <ProtectedView
-          session={session}
-          allowedRoles={["learner"]}
+      {/* Trainer */}
+
+      {/* Learner */}
+      <Route
+        element={
+          <ProtectedView
+            session={session}
+            allowedRoles={["learner"]}
+          >
+            <AppShell user={user} onLogout={handleLogout} />
+          </ProtectedView>
+        }
+      >
+        <Route
+          path="/learner"
+          element={<LearnerLayout user={user} />}
         >
-          <LearnerLayout user={user}>
-            {currentView === "dashboard" && (
-              <LearnerDashboard user={user} />
-            )}
+          <Route
+            index
+            element={<LearnerDashboard user={user} />}
+          />
 
-            {currentView === "courses" && (
+          <Route
+            path="courses"
+            element={
               <LearnerCoursesPage
                 courses={myCourses}
-                loading={false}
+                loading={myCoursesLoading}
                 error={error}
               />
-            )}
-
-            <button
-              type="button"
-              onClick={() => setCurrentView("dashboard")}
-            >
-              Dashboard
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setCurrentView("courses")}
-            >
-              Mes cours
-            </button>
-          </LearnerLayout>
-        </ProtectedView>
-      )}
-    </AppShell>
+            }
+          />
+          <Route
+            path="learn/:courseId"
+            element={<LearningPlayer />}
+          />
+        </Route>
+      </Route>
+    </Routes>
   );
 }
 
