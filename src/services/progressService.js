@@ -1,37 +1,22 @@
+
 import api from "./api";
 
-const authConfig = (token) => ({
-  headers: {
-    Authorization: `Bearer ${token}`,
-  },
-});
-
-export function getCourseProgression(courseId, token) {
-  return api.get(
-    `/progress/courses/${courseId}`,
-    authConfig(token)
-  );
+// Get course progression
+export function getCourseProgression(courseId) {
+  return api.get(`/progress/courses/${courseId}`);
 }
 
-export function completeModule(moduleId, token) {
-  return api.post(
-    `/progress/modules/${moduleId}/complete`,
-    {},
-    authConfig(token)
-  );
+// Complete module
+export function completeModule(moduleId) {
+  return api.post(`/progress/modules/${moduleId}/complete`, {});
 }
 
-export function getResource(resourceId, token) {
-  return api.get(
-    `/progress/resources/${resourceId}/view`,
-    authConfig(token)
-  );
+// View resource
+export function getResource(resourceId) {
+  return api.get(`/progress/resources/${resourceId}/view`);
 }
 
-export function completeResource(resourceId, token) {
-  return api.post(
-    `/progress/resources/${resourceId}/complete`,
-    {},
-    authConfig(token)
-  );
+// Complete resource
+export function completeResource(resourceId) {
+  return api.post(`/progress/resources/${resourceId}/complete`, {});
 }

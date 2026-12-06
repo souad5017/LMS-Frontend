@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+
+import { useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
+import { useSelector } from "react-redux";
 
 import {
     getCourseProgression,
     completeModule,
-    completeResource
+    completeResource,
 } from "../../services/progressService";
 
 import {
@@ -16,90 +17,143 @@ import {
 
 export default function LearningPlayer() {
     const { courseId } = useParams();
-    const { token } = useAuth();
+    const token = useSelector((state) => state.auth.token);
+    const queryClient = useQueryClient();
 
-    const [course, setCourse] = useState(null);
-    const [modules, setModules] = useState([]);
-    const [resources, setResources] = useState({});
-    const [progress, setProgress] = useState(null);
-    const [completedResources, setCompletedResources] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
-    const [completing, setCompleting] = useState(false);
+    const progressKey = ["progress", courseId];
 
-    async function loadLearningData() {
-        try {
-            setLoading(true);
-            setError("");
+    // Course
+    const {
+        data: course,
+        isLoading: courseLoading,
+        error: courseError,
+    } = useQuery({
+        queryKey: ["courses", "detail", courseId],
+        queryFn: async () => {
+            const response = await getCourseById(courseId);
+            return response.data.course;
+        },
+        enabled: !!token && !!courseId,
+    });
 
-            const [courseResponse, modulesResponse, progressResponse] =
-                await Promise.all([
-                    getCourseById(courseId, token),
-                    getCourseModules(courseId),
-                    getCourseProgression(courseId, token),
-                ]);
+    // Modules
+    const {
+        data: modules = [],
+        isLoading: modulesLoading,
+        error: modulesError,
+    } = useQuery({
+        queryKey: ["courses", courseId, "modules"],
+        queryFn: async () => {
+            const response = await getCourseModules(courseId);
+            return response.data.modules;
+        },
+        enabled: !!token && !!courseId,
+    });
 
-            setCourse(courseResponse.data.course);
-            setModules(modulesResponse.data.modules);
-            const resourcesData = {};
+    // Progress
+    const {
+        data: progress,
+        isLoading: progressLoading,
+        error: progressError,
+    } = useQuery({
+        queryKey: progressKey,
+        queryFn: async () => {
+            const response = await getCourseProgression(courseId);
+            return response.data;
+        },
+        enabled: !!token && !!courseId,
+    });
 
-            for (const module of modulesResponse.data.modules) {
+    // Resources for each module
+    const resourceQueries = useQueries({
+        queries: modules.map((module) => ({
+            queryKey: ["modules", module._id, "resources"],
+            queryFn: async () => {
                 const response = await getModuleResources(module._id);
-                resourcesData[module._id] = response.data.resources;
-            }
+                return response.data.resources;
+            },
+            enabled: !!token,
+        })),
+    });
 
-            setResources(resourcesData);
-            setProgress(progressResponse.data);
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setLoading(false);
-        }
-    }
+    const resources = Object.fromEntries(
+        modules.map((module, index) => [
+            module._id,
+            resourceQueries[index]?.data || [],
+        ])
+    );
 
-    useEffect(() => {
-        loadLearningData();
-    }, [courseId, token]);
+    const resourcesLoading = resourceQueries.some(
+        (query) => query.isLoading
+    );
+
+    const resourcesError = resourceQueries.find(
+        (query) => query.error
+    )?.error;
+
+    // Complete resource
+    const resourceMutation = useMutation({
+        mutationFn: (resourceId) => completeResource(resourceId),
+
+        onSuccess: (response) => {
+            const completed = response.data.progress.completedResources;
+
+            queryClient.setQueryData(progressKey, (previous) => ({
+                ...previous,
+                completedResources: completed,
+            }));
+
+            queryClient.invalidateQueries({
+                queryKey: progressKey,
+            });
+        },
+    });
+
+    // Complete module
+    const moduleMutation = useMutation({
+        mutationFn: (moduleId) => completeModule(moduleId),
+
+        onSuccess: () => {
+            queryClient.invalidateQueries({
+                queryKey: progressKey,
+            });
+        },
+    });
+
+    const completedResources = progress?.completedResources || [];
+
+    const completing =
+        resourceMutation.isPending || moduleMutation.isPending;
 
     async function handleCompleteResource(resourceId) {
-        try {
-            setCompleting(true);
-            setError("");
-
-            const response = await completeResource(resourceId, token);
-
-            setCompletedResources(
-                response.data.progress.completedResources
-            );
-
-            const progressResponse = await getCourseProgression(courseId, token);
-            setProgress(progressResponse.data);
-
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setCompleting(false);
-        }
+        await resourceMutation.mutateAsync(resourceId);
     }
 
     async function handleCompleteModule(moduleId) {
-        try {
-            setCompleting(true);
-            setError("");
-
-            await completeModule(moduleId, token);
-
-            const response = await getCourseProgression(courseId, token);
-            setProgress(response.data);
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setCompleting(false);
-        }
+        await moduleMutation.mutateAsync(moduleId);
     }
 
-    if (loading) return <p>Loading course...</p>;
-    if (error) return <p role="alert">{error}</p>;
+    if (
+        courseLoading ||
+        modulesLoading ||
+        progressLoading ||
+        resourcesLoading
+    ) {
+        return <p>Loading course...</p>;
+    }
+
+    const error =
+        courseError ||
+        modulesError ||
+        progressError ||
+        resourcesError ||
+        resourceMutation.error ||
+        moduleMutation.error;
+
+    if (error) {
+        return <p role="alert">{error.message}</p>;
+    }
+
     if (!course || !progress) return null;
 
     return (
@@ -109,10 +163,7 @@ export default function LearningPlayer() {
             <h2>Your Progress</h2>
             <p>{progress.percent}% completed</p>
 
-            <progress
-                value={progress.percent}
-                max="100"
-            />
+            <progress value={progress.percent} max="100" />
 
             <p>
                 Completed Resources: {progress.completedResourcesCount}
@@ -127,7 +178,9 @@ export default function LearningPlayer() {
                         (item) => item.id === module._id
                     );
 
-                    const isAccessible = moduleProgress?.status === "accessible";
+                    const isAccessible =
+                        moduleProgress?.status === "accessible";
+
                     const isDone = moduleProgress?.status === "done";
 
                     return (
@@ -135,39 +188,50 @@ export default function LearningPlayer() {
                             <h3>{module.title}</h3>
                             <h4>Resources</h4>
 
-                            {(resources[module._id] || []).map((resource) => (
-                                <div key={resource._id}>
-                                    <h5>{resource.title}</h5>
-                                    <p>{resource.description}</p>
+                            {(resources[module._id] || []).map((resource) => {
+                                const isCompleted = completedResources.some(
+                                    (id) => String(id) === String(resource._id)
+                                );
 
-                                    {resource.type === "video" && (
-                                        <a href={resource.url} target="_blank" rel="noreferrer">
-                                            Watch Video
-                                        </a>
-                                    )}
+                                return (
+                                    <div key={resource._id}>
+                                        <h5>{resource.title}</h5>
+                                        <p>{resource.description}</p>
 
-                                    {resource.type === "pdf" && (
-                                        <a
-                                            href={`${import.meta.env.VITE_API_URL.replace("/api", "")}/${resource.file.path}`}
-                                            target="_blank"
-                                            rel="noreferrer"
+                                        {resource.type === "video" && (
+                                            <a
+                                                href={resource.url}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                            >
+                                                Watch Video
+                                            </a>
+                                        )}
+
+                                        {resource.type === "pdf" && (
+                                            <a
+                                                href={`${import.meta.env.VITE_API_URL.replace("/api", "")}/${resource.file.path}`}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                            >
+                                                Open PDF
+                                            </a>
+                                        )}
+
+                                        <button
+                                            onClick={() =>
+                                                handleCompleteResource(resource._id)
+                                            }
+                                            disabled={completing || isCompleted}
                                         >
-                                            Open PDF
-                                        </a>
-                                    )}
-                                    <button
-                                        onClick={() => handleCompleteResource(resource._id)}
-                                        disabled={
-                                            completing ||
-                                            completedResources.includes(resource._id)
-                                        }
-                                    >
-                                        {completedResources.includes(resource._id)
-                                            ? "Completed ✓"
-                                            : "Mark as completed"}
-                                    </button>
-                                </div>
-                            ))}
+                                            {isCompleted
+                                                ? "Completed ✓"
+                                                : "Mark as completed"}
+                                        </button>
+                                    </div>
+                                );
+                            })}
+
                             {isDone ? (
                                 <p>Completed ✓</p>
                             ) : isAccessible ? (
@@ -175,10 +239,14 @@ export default function LearningPlayer() {
                                     <p>Available</p>
 
                                     <button
-                                        onClick={() => handleCompleteModule(module._id)}
+                                        onClick={() =>
+                                            handleCompleteModule(module._id)
+                                        }
                                         disabled={completing}
                                     >
-                                        {completing ? "Completing..." : "Complete Module"}
+                                        {moduleMutation.isPending
+                                            ? "Completing..."
+                                            : "Complete Module"}
                                     </button>
                                 </>
                             ) : (

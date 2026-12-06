@@ -1,67 +1,47 @@
 
 import api from "./api";
 
-const authConfig = (token) => ({
-  headers: {
-    Authorization: `Bearer ${token}`,
-  },
-});
-
-export function getCourses(token) {
-  return api.get("/courses", token ? authConfig(token) : {});
+// Get all courses
+export function getCourses() {
+  return api.get("/courses");
 }
 
-export function getCourseById(id, token) {
-  return api.get(
-    `/courses/${id}`,
-    token ? authConfig(token) : {}
-  );
+// Get one course
+export function getCourseById(id) {
+  return api.get(`/courses/${id}`);
 }
 
-export function createCourse(courseData, token) {
-  return api.post(
-    "/courses",
-    courseData,
-    authConfig(token)
-  );
+// Create course
+export function createCourse(courseData) {
+  return api.post("/courses", courseData);
 }
 
-export function updateCourse(id, courseData, token) {
-  return api.patch(
-    `/courses/${id}`,
-    courseData,
-    authConfig(token)
-  );
+// Update course
+export function updateCourse(id, courseData) {
+  return api.patch(`/courses/${id}`, courseData);
 }
 
-export function publishCourse(id, token) {
-  return api.patch(
-    `/courses/${id}/publish`,
-    {},
-    authConfig(token)
-  );
+// Publish course
+export function publishCourse(id) {
+  return api.patch(`/courses/${id}/publish`, {});
 }
 
-export function unpublishCourse(id, token) {
-  return api.patch(
-    `/courses/${id}/unpublish`,
-    {},
-    authConfig(token)
-  );
+// Unpublish course
+export function unpublishCourse(id) {
+  return api.patch(`/courses/${id}/unpublish`, {});
 }
 
-export function archiveCourse(id, token) {
-  return api.patch(
-    `/courses/${id}/archived`,
-    {},
-    authConfig(token)
-  );
+// Archive course
+export function archiveCourse(id) {
+  return api.patch(`/courses/${id}/archived`, {});
 }
 
+// Get course modules
 export function getCourseModules(courseId) {
   return api.get(`/courses/${courseId}/modules`);
 }
 
+// Get module resources
 export function getModuleResources(moduleId) {
   return api.get(`/modules/${moduleId}/resources`);
 }
