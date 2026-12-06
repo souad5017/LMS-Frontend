@@ -1,20 +1,12 @@
 
 import api from "./api";
 
-const authConfig = (token) => ({
-  headers: {
-    Authorization: `Bearer ${token}`,
-  },
-});
-
-export function getMyEnrollments(token) {
-  return api.get("/enrollments/me", authConfig(token));
+// Get my enrollments
+export function getMyEnrollments() {
+  return api.get("/enrollments/me");
 }
 
-export function enrollInCourse(courseId, token) {
-  return api.post(
-    `/enrollments/courses/${courseId}/enroll`,
-    {},
-    authConfig(token)
-  );
+// Enroll in a course
+export function enrollInCourse(courseId) {
+  return api.post(`/enrollments/courses/${courseId}/enroll`, {});
 }

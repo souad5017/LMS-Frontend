@@ -1,13 +1,10 @@
-
 import axios from "axios";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
-  headers: {
-    "Content-Type": "application/json",
-  },
 });
 
+// Request Interceptor
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
@@ -21,12 +18,14 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// Response Interceptor
 api.interceptors.response.use(
   (response) => response.data,
   (error) => {
     if (!error.response) {
       error.status = 0;
-      error.message = "Impossible de contacter le serveur. Vérifiez votre connexion.";
+      error.message =
+        "Impossible de contacter le serveur. Vérifiez votre connexion.";
     } else {
       error.status = error.response.status;
       error.message =

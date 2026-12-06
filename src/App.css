@@ -1,134 +1,787 @@
+:root {
+  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+  color: #1e293b;
+  background: #f4f7fb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
 
-/* General layout */
+  --ink: #1e293b;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --surface: #ffffff;
+  --canvas: #f4f7fb;
+  --primary: #4f46e5;
+  --primary-dark: #4338ca;
+  --primary-soft: #eef2ff;
+  --danger: #b91c1c;
+  --radius: 16px;
+  --shadow: 0 12px 32px rgb(15 23 42 / 7%);
+}
+
+/* App frame */
 #root {
   min-height: 100vh;
 }
 
-.app-shell {
+body {
+  min-width: 320px;
+  background:
+    radial-gradient(ellipse at top left, rgb(224 231 255 / 55%), transparent 34rem),
+    var(--canvas);
+}
+
+.app-shell,
+.admin-layout,
+.learner-layout {
   min-height: 100vh;
 }
 
-.app-shell > header {
+.app-shell > header,
+.learner-layout > header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 20px;
-  padding: 20px 5%;
-  background-color: #ffffff;
-  border-bottom: 1px solid #e5e7eb;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px clamp(20px, 5vw, 72px);
+  background: rgb(255 255 255 / 92%);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 4px 18px rgb(15 23 42 / 4%);
 }
 
-.app-shell > main {
-  padding: 30px 5%;
+.app-shell > header h1,
+.learner-layout > header h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.3rem;
+  letter-spacing: -0.04em;
+}
+
+.app-shell > header p,
+.learner-layout > header p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.app-shell > main,
+.admin-layout > main,
+.learner-layout > main {
+  width: min(1180px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 56px) 0 72px;
 }
 
 /* Navigation */
-.admin-layout nav {
+.admin-layout > nav,
+.learner-layout > nav {
   display: flex;
-  gap: 12px;
-  margin-bottom: 25px;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px clamp(20px, 5vw, 72px);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
 }
 
-.admin-layout nav button,
-.learner-layout button {
+.admin-layout > nav a,
+.learner-layout > nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
   padding: 10px 16px;
-  border: none;
-  border-radius: 6px;
-  background-color: #e5e7eb;
-  color: #1f2937;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: var(--muted);
+  font-size: 0.94rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
 }
 
-.admin-layout nav button[aria-current="page"] {
-  background-color: #4f46e5;
-  color: white;
+.admin-layout > nav a:hover,
+.learner-layout > nav a:hover {
+  color: var(--primary-dark);
+  background: var(--primary-soft);
 }
 
-/* Pages */
+.admin-layout > nav a[aria-current="page"],
+.learner-layout > nav a[aria-current="page"] {
+  color: var(--primary-dark);
+  background: var(--primary-soft);
+  border-color: #c7d2fe;
+}
+
+/* Page content */
 section {
-  margin-bottom: 25px;
+  margin: 0 0 28px;
 }
 
-h2 {
-  margin-bottom: 16px;
+section > h2 {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  letter-spacing: -0.045em;
+}
+
+section > h2 + p {
+  margin: 0 0 24px;
+  color: var(--muted);
 }
 
 h3 {
-  margin-bottom: 10px;
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: 1.08rem;
 }
 
-/* Forms */
-form {
+p {
+  line-height: 1.65;
+}
+
+/* Learner dashboard details */
+.learner-layout section > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.learner-layout section > div > p {
+  margin: 0;
+  padding: 20px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* Course cards: CoursesPage renders bare article elements */
+.learner-layout section > div:has(> article) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  align-items: stretch;
+}
+
+.learner-layout article {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  max-width: 500px;
-  margin-bottom: 25px;
+  align-items: flex-start;
+  min-height: 210px;
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
-form label {
+.learner-layout article:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 36px rgb(15 23 42 / 11%);
+}
+
+.learner-layout article p {
+  margin: 2px 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.learner-layout article a {
+  margin-top: auto;
+  padding-top: 20px;
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.learner-layout article a:hover {
+  color: var(--primary-dark);
+  text-decoration: underline;
+}
+
+/* Forms and filters */
+form {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 620px);
+  margin: 20px 0 28px;
+  padding: clamp(20px, 4vw, 30px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+form label,
+.admin-layout section > label {
   display: block;
-  margin-bottom: 5px;
-  font-weight: 600;
+  margin: 4px 0 6px;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 700;
 }
 
-form button {
-  padding: 11px 16px;
-  border: none;
-  border-radius: 6px;
-  background-color: #4f46e5;
-  color: white;
+input,
+select,
+textarea {
+  min-height: 46px;
+  color: var(--ink);
+  background-color: var(--surface);
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 4px rgb(99 102 241 / 13%);
 }
 
 /* Buttons */
 button {
-  transition: opacity 0.2s ease;
+  min-height: 42px;
+  padding: 10px 16px;
+  color: white;
+  background: var(--primary);
+  border: 1px solid var(--primary);
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
 
 button:hover:not(:disabled) {
-  opacity: 0.85;
+  background: var(--primary-dark);
+  box-shadow: 0 6px 14px rgb(79 70 229 / 20%);
+  transform: translateY(-1px);
 }
 
-/* Cards */
-.course-card,
-.user-card {
-  padding: 18px;
-  margin-bottom: 14px;
-  background-color: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
-.course-card button {
-  margin: 8px 8px 0 0;
+/* The course manager has standalone controls and a selected-course panel */
+.admin-layout section > button {
+  margin: 18px 0;
 }
 
-/* Messages */
+.admin-layout section > div:has(> h3) {
+  margin: 20px 0;
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.admin-layout section > div:has(> h3) p {
+  margin: 5px 0;
+  color: var(--muted);
+}
+
+.admin-layout section > div:has(> h3) button + button {
+  margin-left: 8px;
+}
+
+/* Status and error messages */
 [role="alert"] {
-  margin: 12px 0;
-  color: #dc2626;
+  margin: 14px 0;
+  padding: 12px 15px;
+  color: var(--danger);
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
 }
 
 [role="status"] {
-  margin: 15px 0;
-  color: #4b5563;
+  margin: 14px 0;
+  padding: 12px 15px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
 }
 
-/* Responsive */
-@media (max-width: 600px) {
-  .app-shell > header {
+/* Keyboard focus */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgb(99 102 241 / 45%);
+  outline-offset: 3px;
+}
+
+/* Smaller screens */
+@media (max-width: 640px) {
+  .app-shell > header,
+  .learner-layout > header {
     align-items: flex-start;
     flex-direction: column;
+    padding: 18px 20px;
   }
 
-  .app-shell > main {
-    padding: 20px 4%;
+  .app-shell > main,
+  .admin-layout > main,
+  .learner-layout > main {
+    width: min(100% - 28px, 1180px);
+    padding-top: 28px;
   }
 
-  .admin-layout nav {
-    flex-wrap: wrap;
+  .admin-layout > nav,
+  .learner-layout > nav {
+    gap: 4px;
+    padding: 10px 14px;
   }
 
-  form {
-    max-width: 100%;
+  .admin-layout > nav a,
+  .learner-layout > nav a {
+    padding: 9px 12px;
+    font-size: 0.88rem;
+  }
+
+  .admin-layout section > div:has(> h3) button + button {
+    margin: 8px 6px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Welcome page */
+#root > main {
+  width: min(1120px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 48px 0 72px;
+}
+
+#root > main > section:first-child {
+  padding: clamp(32px, 7vw, 72px);
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(circle at 85% 20%, rgb(165 180 252 / 40%), transparent 18rem),
+    linear-gradient(135deg, #312e81, #4f46e5 58%, #7c3aed);
+  border-radius: 24px;
+  box-shadow: 0 20px 45px rgb(49 46 129 / 22%);
+}
+
+#root > main > section:first-child h1 {
+  max-width: 680px;
+  margin: 0 0 14px;
+  color: #fff;
+  font-size: clamp(2.2rem, 6vw, 3.7rem);
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+}
+
+#root > main > section:first-child p {
+  max-width: 580px;
+  margin: 0 0 26px;
+  color: rgb(255 255 255 / 85%);
+  font-size: 1.08rem;
+}
+
+#root > main > section:first-child a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 20px;
+  color: #3730a3;
+  background: #fff;
+  border-radius: 11px;
+  font-weight: 750;
+  text-decoration: none;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+#root > main > section:first-child a:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgb(15 23 42 / 20%);
+}
+
+/* Featured courses */
+#root > main > section:nth-child(2) {
+  margin-top: 38px;
+}
+
+#root > main > section:nth-child(2) > a {
+  float: right;
+  margin-top: 6px;
+  color: #4f46e5;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+#root > main > section:nth-child(2) > a:hover {
+  text-decoration: underline;
+}
+
+#root > main > section:nth-child(2) h2 {
+  margin: 0 0 18px;
+  color: #172554;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  letter-spacing: -0.035em;
+}
+
+/* FeaturedCourses renders each course as a plain div */
+#root > main > section:nth-child(2) > div {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: top;
+  width: calc((100% - 32px) / 3);
+  min-height: 185px;
+  margin: 0 12px 14px 0;
+  padding: 22px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 10px 26px rgb(15 23 42 / 6%);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+#root > main > section:nth-child(2) > div:nth-of-type(3n) {
+  margin-right: 0;
+}
+
+#root > main > section:nth-child(2) > div:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 32px rgb(15 23 42 / 11%);
+}
+
+#root > main > section:nth-child(2) > div h3 {
+  margin: 0 0 10px;
+  color: #1e293b;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+#root > main > section:nth-child(2) > div p {
+  margin: 0;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+@media (max-width: 760px) {
+  #root > main {
+    width: min(100% - 28px, 1120px);
+    padding-top: 24px;
+  }
+
+  #root > main > section:nth-child(2) > div {
+    width: calc((100% - 14px) / 2);
+    margin-right: 10px;
+  }
+
+  #root > main > section:nth-child(2) > div:nth-of-type(3n) {
+    margin-right: 10px;
+  }
+
+  #root > main > section:nth-child(2) > div:nth-of-type(2n) {
+    margin-right: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  #root > main > section:first-child {
+    padding: 32px 24px;
+    border-radius: 18px;
+  }
+
+  #root > main > section:nth-child(2) > a {
+    float: none;
+    display: inline-block;
+    margin: 0 0 12px;
+  }
+
+  #root > main > section:nth-child(2) > div {
+    width: 100%;
+    min-height: 0;
+    margin: 0 0 12px;
+  }
+}
+
+/* Catalog page: detected by its search input */
+#root:has(> input[placeholder="Search courses..."]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  width: min(1120px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 48px 0 72px;
+  align-content: start;
+}
+
+#root:has(> input[placeholder="Search courses..."])::before {
+  content: "Explore Courses";
+  grid-column: 1 / -1;
+  color: #172554;
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+
+/* Search and filters */
+#root:has(> input[placeholder="Search courses..."]) > input,
+#root:has(> input[placeholder="Search courses..."]) > select {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  color: #1e293b;
+  background: #fff;
+  border: 1px solid #dbe2ee;
+  border-radius: 12px;
+  box-shadow: 0 5px 16px rgb(15 23 42 / 5%);
+}
+
+#root:has(> input[placeholder="Search courses..."]) > input {
+  grid-column: 1 / -1;
+}
+
+#root:has(> input[placeholder="Search courses..."]) > input:focus,
+#root:has(> input[placeholder="Search courses..."]) > select:focus {
+  border-color: #818cf8;
+  outline: none;
+  box-shadow: 0 0 0 4px rgb(99 102 241 / 14%);
+}
+
+/* Course cards */
+#root:has(> input[placeholder="Search courses..."]) > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 210px;
+  padding: 22px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 10px 26px rgb(15 23 42 / 6%);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+#root:has(> input[placeholder="Search courses..."]) > div:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 32px rgb(15 23 42 / 11%);
+}
+
+#root:has(> input[placeholder="Search courses..."]) > div h3 {
+  margin: 0 0 10px;
+  color: #1e293b;
+  font-size: 1.08rem;
+  line-height: 1.4;
+}
+
+#root:has(> input[placeholder="Search courses..."]) > div p {
+  margin: 0 0 18px;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+#root:has(> input[placeholder="Search courses..."]) > div a {
+  margin-top: auto;
+  color: #4f46e5;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+#root:has(> input[placeholder="Search courses..."]) > div a:hover {
+  color: #4338ca;
+  text-decoration: underline;
+}
+
+/* Empty results message */
+#root:has(> input[placeholder="Search courses..."]) > p {
+  grid-column: 1 / -1;
+  padding: 20px;
+  color: #64748b;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+}
+
+@media (max-width: 760px) {
+  #root:has(> input[placeholder="Search courses..."]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: calc(100% - 28px);
+    padding-top: 28px;
+  }
+
+  #root:has(> input[placeholder="Search courses..."]) > input {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  #root:has(> input[placeholder="Search courses..."]) {
+    grid-template-columns: 1fr;
+  }
+
+  #root:has(> input[placeholder="Search courses..."]) > input {
+    grid-column: auto;
+  }
+}
+
+
+/* Course detail page: find its wrapper by the "Course Modules" heading */
+#root > div:has(> h2) {
+  width: min(1000px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 48px 0 72px;
+  color: #1e293b;
+}
+
+/* Course title and description */
+#root > div:has(> h2) > h1 {
+  margin: 0 0 16px;
+  color: #172554;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+}
+
+#root > div:has(> h2) > h1 + p {
+  max-width: 760px;
+  margin: 0 0 28px;
+  color: #64748b;
+  font-size: 1.08rem;
+  line-height: 1.75;
+}
+
+/* Level, category, and duration */
+#root > div:has(> h2) > h1 + p ~ p {
+  display: inline-flex;
+  margin: 0 10px 24px 0;
+  padding: 10px 14px;
+  color: #4338ca;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+/* Objectives */
+#root > div:has(> h2) > h3 {
+  margin: 18px 0 12px;
+  color: #172554;
+  font-size: 1.2rem;
+}
+
+#root > div:has(> h2) > ul {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 34px;
+  padding: 20px 24px 20px 42px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 10px 26px rgb(15 23 42 / 5%);
+}
+
+#root > div:has(> h2) > ul li {
+  padding-left: 4px;
+  color: #475569;
+  line-height: 1.6;
+}
+
+#root > div:has(> h2) > ul li::marker {
+  color: #4f46e5;
+}
+
+/* Modules heading */
+#root > div:has(> h2) > h2 {
+  margin: 0 0 16px;
+  color: #172554;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  letter-spacing: -0.035em;
+}
+
+/* Each module is currently a plain div with an h3 inside */
+#root > div:has(> h2) > div {
+  margin: 0 0 14px;
+  padding: 22px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 10px 26px rgb(15 23 42 / 5%);
+}
+
+#root > div:has(> h2) > div h3 {
+  margin: 0 0 10px;
+  color: #312e81;
+  font-size: 1.05rem;
+}
+
+#root > div:has(> h2) > div p {
+  margin: 5px 0;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+/* Enroll and learning buttons */
+#root > div:has(> h2) > button {
+  min-height: 46px;
+  margin: 18px 10px 0 0;
+  padding: 0 20px;
+  color: #fff;
+  background: #4f46e5;
+  border: 0;
+  border-radius: 11px;
+  font-size: 0.96rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+#root > div:has(> h2) > button:hover:not(:disabled) {
+  background: #4338ca;
+  transform: translateY(-2px);
+}
+
+#root > div:has(> h2) > button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+/* Loading and error messages */
+#root > p {
+  width: min(1000px, calc(100% - 40px));
+  margin: 40px auto;
+  padding: 18px 20px;
+  color: #475569;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+}
+
+@media (max-width: 600px) {
+  #root > div:has(> h2) {
+    width: calc(100% - 28px);
+    padding-top: 28px;
+  }
+
+  #root > div:has(> h2) > h1 + p ~ p {
+    margin-bottom: 10px;
+  }
+
+  #root > div:has(> h2) > ul,
+  #root > div:has(> h2) > div {
+    padding: 18px;
   }
 }

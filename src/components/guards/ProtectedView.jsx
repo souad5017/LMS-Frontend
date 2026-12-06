@@ -1,11 +1,17 @@
-import { Navigate } from "react-router-dom";
 
-function ProtectedView({ session, allowedRoles, children }) {
-  if (!session || !session.user) {
-    return <Navigate to={"/login"} />;
+import { Navigate } from "react-router-dom";
+import { useSelector } from "react-redux";
+
+function ProtectedView({ allowedRoles, children }) {
+  const { user, isAuthenticated } = useSelector(
+    (state) => state.auth
+  );
+
+  if (!isAuthenticated || !user) {
+    return <Navigate to="/login" replace />;
   }
 
-  if (!allowedRoles.includes(session.user.role)) {
+  if (!allowedRoles.includes(user.role)) {
     return <div role="alert">Accès refusé</div>;
   }
 
